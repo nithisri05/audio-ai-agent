@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Voice AI Chatbot</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #0f172a;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            color: white;
+        }
+
+        header {
+            padding: 15px;
+            text-align: center;
+            background: #1e293b;
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        #chat {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .message {
+            max-width: 70%;
+            padding: 12px;
+            border-radius: 12px;
+            margin-bottom: 10px;
+            line-height: 1.4;
+        }
+
+        .user {
+            align-self: flex-end;
+            background: #2563eb;
+        }
+
+        .assistant {
+            align-self: flex-start;
+            background: #334155;
+        }
+
+        #controls {
+            padding: 15px;
+            background: #1e293b;
+            text-align: center;
+        }
+
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 50px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        #status {
+            margin-top: 10px;
+            font-size: 14px;
+            color: #94a3b8;
+        }
+
+        audio {
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    🎤 Voice AI Assistant
+</header>
+
+<div id="chat"></div>
+
+<div id="controls">
+    <button onclick="startRecording()">🎙 Speak</button>
+    <div id="status"></div>
+    <audio id="audioPlayer"></audio>
+</div>
+
+<script>
+let mediaRecorder;
+let audioChunks = [];
+
+function addMessage(text, sender) {
+    const chat = document.getElementById("chat");
+    const message = document.createElement("div");
+    message.classList.add("message", sender);
+    message.innerText = text;
+    chat.appendChild(message);
+    chat.scrollTop = chat.scrollHeight;
+}
+
+async function startRecording() {
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+
+        mediaRecorder = new MediaRecorder(stream);
+        audioChunks = [];
+
+        mediaRecorder.ondataavailable = event => {
+            if (event.data.size > 0) {
+                audioChunks.push(event.data);
+            }
+        };
+
+        mediaRecorder.onstop = async () => {
+
+            document.getElementById("status").innerText = "Processing...";
+
+            const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType });
+            const formData = new FormData();
+            formData.append("file", blob, "recording.webm");
+
+            const response = await fetch("http://127.0.0.1:8000/voice", {
+                method: "POST",
+                body: formData
+            });
+
+            const data = await response.json();
+
+            addMessage(data.transcript, "user");
+            addMessage(data.response, "assistant");
+
+            const player = document.getElementById("audioPlayer");
+            player.src = data.audio_url;
+            player.play();
+
+            document.getElementById("status").innerText = "";
+
+        };
+
+        mediaRecorder.start();
+        document.getElementById("status").innerText = "Recording...";
+
+        setTimeout(() => {
+            if (mediaRecorder.state === "recording") {
+                mediaRecorder.stop();
+            }
+        }, 5000);
+
+    } catch (err) {
+        document.getElementById("status").innerText = "Microphone access denied.";
+    }
+}
+</script>
+
+</body>
+</html>

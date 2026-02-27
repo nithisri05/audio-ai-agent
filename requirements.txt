@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+openai
+python-dotenv
+python-multipart
+torch
+torchaudio
+numpy
+soundfile

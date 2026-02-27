@@ -1,0 +1,20 @@
+# Environment files
+.env
+.env.*
+venv/
+
+# Python
+__pycache__/
+*.pyc
+
+# Generated audio
+*.mp3
+*.wav
+*.webm
+
+# Torch cache
+.cache/
+
+# OS files
+.DS_Store
+Thumbs.db
